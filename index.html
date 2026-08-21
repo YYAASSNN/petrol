@@ -1,946 +1,418 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fuel Profit Tracker</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>XAU/USD Pip &amp; Profit Calculator</title>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  :root {
-    --bg: #f6f7f8; --bg-card: #ffffff; --bg-input: #f3f4f6;
-    --border: rgba(15,23,42,0.10); --border-focus: rgba(15,23,42,0.32);
-    --text-primary: #111827; --text-secondary: #64748b; --text-muted: #94a3b8;
-    --green: #15803d; --green-bg: #f0fdf4;
-    --red: #b91c1c; --red-bg: #fef2f2; --red-dim: rgba(185,28,28,0.06);
-    --orange: #f97316;
-    --accent: #92400e;
-    --blue: #2563eb; --blue-bg: #eff6ff;
-    --purple: #7c3aed; --purple-bg: #f5f3ff;
-    --radius: 14px; --radius-sm: 8px;
-  }
-  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text-primary); min-height: 100vh; padding: 24px 16px 60px; }
-  .tab-bar { display: flex; gap: 6px; max-width: 680px; margin: 0 auto 24px; background: var(--bg-card); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-  .tab-btn { flex: 1; padding: 9px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s, color 0.15s; }
-  .tab-btn.active { background: var(--accent); color: #ffffff; }
-  .tab-btn:hover:not(.active) { background: var(--bg-input); color: var(--text-primary); }
-  .page { display: none; max-width: 420px; margin: 0 auto; }
-  .page.active { display: block; }
-  .page.wide { max-width: 680px; }
-  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; padding-top: 8px; }
-  .header-left { display: flex; align-items: center; gap: 12px; }
-  .logo { width: 38px; height: 38px; background: #ffffff; border: 1px solid var(--border); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-  .logo svg { width: 20px; height: 20px; }
-  .header-title { font-size: 17px; font-weight: 600; }
-  .header-sub { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
-  .date-input { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-secondary); font-family: 'DM Mono', monospace; font-size: 12px; padding: 7px 10px; outline: none; cursor: pointer; }
-  .date-input:focus { border-color: var(--border-focus); color: var(--text-primary); }
-  .section-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin: 22px 0 10px 2px; }
-  .card { background: var(--bg-card); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
-  .field { margin-bottom: 14px; }
-  .field:last-child { margin-bottom: 0; }
-  .field label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 6px; }
-  .field input, .field select { width: 100%; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 10px 12px; outline: none; transition: border-color 0.15s; }
-  .field input:focus, .field select:focus { border-color: var(--border-focus); }
-  .field input::placeholder { color: var(--text-muted); }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .add-btn { width: 100%; padding: 10px; background: #ffffff; border: 1px dashed rgba(15,23,42,0.20); border-radius: var(--radius-sm); color: var(--accent); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; margin-top: 12px; transition: background 0.15s; }
-  .add-btn:hover { background: var(--bg-input); }
-  .sessions-area { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .session-tag { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 100px; font-size: 12px; font-family: 'DM Mono', monospace; color: var(--text-secondary); padding: 4px 10px 4px 12px; }
-  .session-tag .s-cost { color: var(--text-primary); font-weight: 500; }
-  .session-tag .remove { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 0; display: flex; align-items: center; transition: color 0.1s; }
-  .session-tag .remove:hover { color: var(--red); }
-  .session-tag .edit-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 13px; line-height: 1; padding: 0; display: flex; align-items: center; transition: color 0.1s; }
-  .session-tag .edit-btn:hover { color: var(--blue); }
-  .week-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-  .week-nav-label { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-secondary); font-weight: 500; }
-  .week-nav-btns { display: flex; gap: 4px; }
-  .week-nav-btn { background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); font-size: 13px; padding: 4px 10px; cursor: pointer; transition: background 0.12s; line-height: 1; }
-  .week-nav-btn:hover { background: #e5e7eb; color: var(--text-primary); }
-  .week-days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 14px; }
-  .week-day-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .week-day-label { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #111827; }
-  .week-day-input { width: 100%; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-family: 'DM Mono', monospace; font-size: 12px; padding: 7px 4px; text-align: center; outline: none; transition: border-color 0.15s, background 0.15s; -moz-appearance: textfield; }
-  .week-day-input::-webkit-outer-spin-button, .week-day-input::-webkit-inner-spin-button { -webkit-appearance: none; }
-  .week-day-input:focus { border-color: var(--border-focus); background: #fff; }
-  .week-day-input.today-input { border-color: rgba(37,99,235,0.35); background: #eff6ff; }
-  .week-day-input.has-value { border-color: rgba(21,128,61,0.3); }
-  .week-day-date { font-size: 9px; color: #1e293b; font-family: 'DM Mono', monospace; font-weight: 700; }
-  .week-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
-  .week-stat { background: var(--bg-input); border-radius: var(--radius-sm); padding: 10px 12px; }
-  .week-stat-label { font-size: 10px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
-  .week-stat-val { font-family: 'DM Mono', monospace; font-size: 16px; font-weight: 500; color: var(--text-primary); }
-  .week-stat.ws-green { background: var(--green-bg); }
-  .week-stat.ws-green .week-stat-label { color: #166534; }
-  .week-stat.ws-green .week-stat-val { color: var(--green); }
-  .week-stat.ws-blue { background: #fff7ed; border-left: 3px solid var(--orange); }
-  .week-stat.ws-blue .week-stat-label { color: #9a3412; }
-  .week-stat.ws-blue .week-stat-val { color: var(--orange); }
-  .week-hours-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-  .week-hours-label { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
-  .week-hours-input { width: 80px; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-family: 'DM Mono', monospace; font-size: 14px; padding: 8px 10px; outline: none; transition: border-color 0.15s; -moz-appearance: textfield; }
-  .week-hours-input::-webkit-outer-spin-button, .week-hours-input::-webkit-inner-spin-button { -webkit-appearance: none; }
-  .week-hours-input:focus { border-color: var(--border-focus); }
-  .week-hours-sub { font-size: 11px; color: var(--text-muted); }
-  .clear-btn { width: 100%; padding: 10px; background: transparent; border: 1px solid rgba(220,38,38,0.25); border-radius: var(--radius-sm); color: var(--red); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s; }
-  .clear-btn:hover { background: var(--red-dim); }
-  .charge-card { background: var(--bg-card); border: 0.5px solid var(--border); }
-  .action-row { display: flex; gap: 8px; margin-bottom: 10px; }
-  .pdf-btn { flex: 1; padding: 10px 14px; background: #f0fdf4; border: 1px solid rgba(21,128,61,0.25); border-radius: var(--radius-sm); color: var(--green); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.15s; }
-  .pdf-btn:hover { background: #dcfce7; }
-  .cal-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 10px; margin-bottom: 24px; }
-  .cal-metric { background: var(--bg-card); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
-  .cal-metric .lbl { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; }
-  .cal-metric .val { font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 500; }
-  .cal-metric .sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
-  .year-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-  .year-nav button { background: var(--bg-card); border: 0.5px solid var(--border); border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 14px; padding: 6px 14px; cursor: pointer; }
-  .year-nav button:hover { background: var(--bg-input); }
-  .year-label { font-family: 'DM Mono', monospace; font-size: 16px; font-weight: 500; }
-  .month-accordion { margin-bottom: 10px; background: var(--bg-card); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border: 0.5px solid var(--border); }
-  .month-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; cursor: pointer; user-select: none; transition: background 0.15s; }
-  .month-header:hover { background: var(--bg-input); }
-  .month-header-left { display: flex; align-items: center; gap: 12px; }
-  .month-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-  .month-name-big { font-size: 14px; font-weight: 600; }
-  .month-pill { font-size: 11px; font-family: 'DM Mono', monospace; padding: 2px 8px; border-radius: 99px; font-weight: 500; }
-  .month-total { font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 600; }
-  .month-chevron { font-size: 11px; color: var(--text-muted); transition: transform 0.22s; margin-left: 8px; }
-  .month-chevron.open { transform: rotate(180deg); }
-  .month-bar-strip { height: 3px; }
-  .month-bar-strip-fill { height: 100%; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
-  .month-days { display: none; border-top: 0.5px solid var(--border); }
-  .month-days.open { display: block; }
-  .day-row { display: flex; align-items: center; padding: 10px 18px; border-bottom: 0.5px solid var(--border); cursor: pointer; transition: background 0.12s; }
-  .day-row:last-child { border-bottom: none; }
-  .day-row:hover { background: var(--bg-input); }
-  .day-date { font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; width: 58px; flex-shrink: 0; }
-  .day-sessions-badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px; flex-shrink: 0; margin-right: 10px; font-family: 'DM Mono', monospace; }
-  .day-bar-wrap { flex: 1; height: 6px; background: rgba(0,0,0,0.06); border-radius: 99px; margin-right: 12px; overflow: hidden; }
-  .day-bar-fill { height: 100%; border-radius: 99px; transition: width 0.4s cubic-bezier(0.4,0,0.2,1); }
-  .day-amount { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 600; text-align: right; min-width: 64px; }
-  .day-earn { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--green); min-width: 76px; text-align: right; margin-left: 10px; }
-  .day-details { display: none; background: #f8fafc; border-top: 1px solid var(--border); padding: 12px 18px; }
-  .day-details.open { display: block; }
-  .day-detail-row { display: flex; justify-content: space-between; gap: 16px; font-size: 12px; padding: 4px 0; }
-  .day-detail-label { color: var(--text-secondary); }
-  .day-detail-val { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--text-primary); }
-  .day-detail-val.positive { color: var(--green); } .day-detail-val.loss { color: var(--red); }
-  .day-detail-val.info { color: var(--blue); } .day-detail-val.neutral { color: #334155; }
-  .no-data { text-align: center; padding: 32px; color: var(--text-muted); font-size: 13px; background: var(--bg-card); border-radius: 12px; border: 0.5px dashed rgba(0,0,0,0.12); }
-  .cal-week-row { display: flex; align-items: center; padding: 10px 18px; background: #f0f4ff; border-bottom: 0.5px solid var(--border); gap: 8px; flex-wrap: wrap; border-left: 3px solid #2563eb; }
-  .cal-week-label { font-size: 11px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: #1e293b; width: 54px; flex-shrink: 0; }
-  .cal-week-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-family: 'DM Mono', monospace; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
-  .cal-week-pill.earn { background: #f0fdf4; color: #15803d; border: 1px solid rgba(21,128,61,0.2); }
-  .cal-week-pill.ev   { background: #fff7ed; color: #ea580c; border: 1px solid rgba(249,115,22,0.25); }
-  .cal-week-pill.profit-pos { background: #f0fdf4; color: #15803d; border: 1px solid rgba(21,128,61,0.25); font-weight: 700; }
-  .cal-week-pill.profit-neg { background: #fef2f2; color: #b91c1c; border: 1px solid rgba(185,28,28,0.2); font-weight: 700; }
-  .cal-week-divider { width: 1px; height: 16px; background: var(--border); flex-shrink: 0; }
-  .cal-weekly-table { width: 100%; margin-bottom: 20px; background: var(--bg-card); border-radius: var(--radius); border: 0.5px solid var(--border); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
-  .cal-weekly-table-header { display: grid; grid-template-columns: 80px 1fr 1fr 1fr 1fr; background: #1e293b; padding: 10px 18px; }
-  .cwth { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #e2e8f0; text-align: right; }
-  .cwth:first-child { text-align: left; }
-  .cal-weekly-table-row { display: grid; grid-template-columns: 80px 1fr 1fr 1fr 1fr; padding: 9px 18px; border-bottom: 0.5px solid var(--border); transition: background 0.1s; }
-  .cal-weekly-table-row:last-child { border-bottom: none; }
-  .cal-weekly-table-row:hover { background: var(--bg-input); }
-  .cwtd { font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; text-align: right; color: var(--text-primary); display: flex; align-items: center; justify-content: flex-end; }
-  .cwtd:first-child { text-align: left; justify-content: flex-start; color: #1e293b; font-weight: 700; font-size: 11px; }
-  .cwtd.earn-val { color: var(--green); } .cwtd.ev-val { color: var(--orange); }
-  .cwtd.profit-pos { color: var(--green); font-weight: 700; } .cwtd.profit-neg { color: var(--red); font-weight: 700; }
-  .cwtd.hours-val { color: #475569; }
-  .cal-weekly-footer { display: grid; grid-template-columns: 80px 1fr 1fr 1fr 1fr; padding: 10px 18px; background: #f8fafc; border-top: 1px solid #e2e8f0; }
-  .cwtf { font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 700; text-align: right; color: var(--text-primary); }
-  .cwtf:first-child { text-align: left; color: #334155; font-size: 11px; }
-  .cwtf.earn-val { color: var(--green); } .cwtf.ev-val { color: var(--orange); }
-  .cwtf.profit-pos { color: var(--green); } .cwtf.profit-neg { color: var(--red); }
-
-  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 1000; align-items: center; justify-content: center; padding: 16px; }
-  .modal-overlay.open { display: flex; }
-  .modal { background: #ffffff; border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0,0,0,0.18); width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; padding: 24px; }
-  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-  .modal-title { font-size: 16px; font-weight: 600; }
-  .modal-close { background: none; border: none; font-size: 20px; color: var(--text-muted); cursor: pointer; line-height: 1; padding: 2px 6px; border-radius: 6px; transition: background 0.1s; }
-  .modal-close:hover { background: var(--bg-input); color: var(--text-primary); }
-  .modal .field input, .modal .field select { font-size: 14px; }
-  .modal-actions { display: flex; gap: 8px; margin-top: 20px; }
-  .btn-save { flex: 1; padding: 11px; background: var(--accent); border: none; border-radius: var(--radius-sm); color: #fff; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; }
-  .btn-save:hover { opacity: 0.9; }
-  .btn-cancel { flex: 1; padding: 11px; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-secondary); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; }
-  .btn-cancel:hover { background: #e9ebee; }
-  .modal-section { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin: 18px 0 10px 2px; }
-
-  .mpg-badge { display: inline-block; background: #fef3c7; color: #92400e; font-size: 11px; font-family: 'DM Mono', monospace; font-weight: 600; padding: 2px 8px; border-radius: 99px; margin-left: 6px; }
-
-  @media (min-width: 900px) {
-    body { padding: 32px 24px 80px; }
-    .tab-bar { max-width: 960px; }
-    .page { max-width: 960px; }
-    #page-tracker.active { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
-    #page-tracker .header { grid-column: 1 / -1; }
-    #page-tracker .section-label, #page-tracker .card { margin-left: 0; margin-right: 0; }
-    .page.wide { max-width: 1100px; }
-    .cal-metrics { grid-template-columns: repeat(4, 1fr); }
-    .month-accordion { margin-bottom: 14px; }
+  :root{
+    --bg:#0B0C0E;
+    --panel:#141619;
+    --panel-2:#1B1E22;
+    --border:#2A2D32;
+    --gold:#D4AF37;
+    --gold-bright:#F0C64A;
+    --text:#EDEDED;
+    --text-muted:#8A8F98;
+    --green:#3ECF8E;
+    --red:#E5484D;
+    --radius:10px;
+    --font-display:'Space Grotesk',system-ui,-apple-system,sans-serif;
+    --font-mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
   }
 
-  @media (max-width: 640px) {
-    body { padding: 74px 10px 48px; }
-    .tab-bar { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 999; margin-bottom: 0; max-width: none; background: var(--bg-card); box-shadow: 0 8px 24px rgba(15,23,42,0.16); }
-    .tab-bar::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 68px; background: var(--bg); z-index: -1; }
-    .tab-btn { font-size: 12px; padding: 9px 6px; }
-    .header { flex-direction: column; align-items: stretch; gap: 14px; margin-bottom: 20px; }
-    .header-left { justify-content: flex-start; }
-    .date-input { width: 100%; padding: 10px 12px; font-size: 14px; }
-    .card { padding: 14px; }
-    .row2 { grid-template-columns: 1fr; }
-    .week-days-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .week-summary { grid-template-columns: 1fr; }
-    .week-hours-row { flex-wrap: wrap; }
-    .week-hours-input { flex: 1; min-width: 120px; }
-    .cal-metrics { grid-template-columns: 1fr; }
-    .cal-weekly-table { overflow-x: auto; }
-    .cal-weekly-table-header, .cal-weekly-table-row, .cal-weekly-footer { min-width: 620px; }
-    .month-header { padding: 13px 14px; }
-    .month-header-left { gap: 8px; min-width: 0; }
-    .month-name-big { font-size: 13px; }
-    .month-pill { display: none; }
-    .day-row { padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
-    .day-date { width: auto; }
-    .day-bar-wrap { order: 5; width: 100%; flex-basis: 100%; margin-right: 0; }
-    .day-amount, .day-earn { margin-left: auto; min-width: auto; }
-    .modal { padding: 18px; }
+  @font-face{
+    font-family:'Space Grotesk';
+    src:local('Space Grotesk');
+    font-weight:400 600;
   }
 
-  @media print {
-    body { padding: 0; background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .tab-bar, .modal-overlay, #page-tracker, .action-row, .clear-btn { display: none !important; }
-    #page-calendar { display: block !important; max-width: 100%; }
-    .month-days { display: block !important; }
-    .day-details { display: block !important; }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-display);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px 16px;
+  }
+
+  .wrap{width:100%;max-width:480px;}
+
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:0.12em;
+    color:var(--gold);
+    text-transform:uppercase;
+    margin:0 0 6px;
+  }
+
+  h1{
+    font-size:26px;
+    font-weight:600;
+    margin:0 0 28px;
+    letter-spacing:-0.01em;
+  }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:28px;
+  }
+
+  .mode-toggle{
+    display:flex;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:3px;
+    margin-bottom:24px;
+  }
+  .mode-btn{
+    flex:1;
+    padding:9px 10px;
+    background:transparent;
+    border:none;
+    border-radius:6px;
+    color:var(--text-muted);
+    font-family:var(--font-display);
+    font-size:13px;
+    font-weight:500;
+    cursor:pointer;
+    transition:background 0.15s, color 0.15s;
+  }
+  .mode-btn.active{
+    background:var(--gold);
+    color:#1a1200;
+  }
+
+  .or-divider{
+    display:flex;
+    align-items:center;
+    text-align:center;
+    color:var(--text-muted);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    margin:-4px 0 16px;
+  }
+  .or-divider::before,
+  .or-divider::after{
+    content:"";
+    flex:1;
+    border-top:1px solid var(--border);
+  }
+  .or-divider span{padding:0 10px;}
+
+  .field-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:16px;
+  }
+  .field{margin-bottom:16px;}
+  .field label{
+    display:block;
+    font-size:12px;
+    color:var(--text-muted);
+    margin-bottom:6px;
+    letter-spacing:0.01em;
+  }
+  input[type="number"]{
+    width:100%;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    color:var(--text);
+    font-family:var(--font-mono);
+    font-size:15px;
+    padding:10px 12px;
+    outline:none;
+    transition:border-color 0.15s;
+  }
+  input[type="number"]:focus{
+    border-color:var(--gold);
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button{
+    opacity:0.4;
+  }
+
+  .btn-group{display:flex;gap:8px;}
+  .toggle-btn{
+    flex:1;
+    padding:10px;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    color:var(--text);
+    font-family:var(--font-display);
+    font-size:13px;
+    font-weight:500;
+    cursor:pointer;
+    transition:border-color 0.15s, color 0.15s;
+  }
+  .toggle-btn.active{
+    border-color:var(--gold);
+    color:var(--gold-bright);
+  }
+
+  .preset-row{display:flex;gap:8px;margin:-8px 0 16px;}
+  .preset-btn{
+    flex:1;
+    padding:7px 6px;
+    background:transparent;
+    border:1px solid var(--border);
+    border-radius:6px;
+    color:var(--text-muted);
+    font-family:var(--font-mono);
+    font-size:11px;
+    cursor:pointer;
+    transition:border-color 0.15s, color 0.15s;
+  }
+  .preset-btn.active{
+    border-color:var(--gold);
+    color:var(--gold-bright);
+  }
+
+  .divider{
+    border-top:1px solid var(--border);
+    margin:24px 0;
+  }
+
+  .results{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:20px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+  }
+  .result-label{
+    font-size:11px;
+    color:var(--text-muted);
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    margin-bottom:6px;
+  }
+  .result-value{
+    font-family:var(--font-mono);
+    font-size:20px;
+    font-weight:600;
+  }
+  .result-value.big{
+    font-size:28px;
+  }
+  .result-full{grid-column:1 / -1;border-top:1px solid var(--border);padding-top:16px;}
+
+  .note{
+    font-size:12px;
+    color:var(--text-muted);
+    margin-top:16px;
+    line-height:1.5;
+  }
+
+  .footer{
+    text-align:center;
+    font-size:11px;
+    color:var(--text-muted);
+    margin-top:20px;
+    font-family:var(--font-mono);
+  }
+
+  @media (max-width:420px){
+    .card{padding:20px;}
+    h1{font-size:22px;}
   }
 </style>
 </head>
 <body>
 
-<div class="modal-overlay" id="editModal">
-  <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title" id="modalTitle">Edit Fill-up</div>
-      <button class="modal-close" onclick="closeModal()">×</button>
-    </div>
-    <div id="modalBody"></div>
-    <div class="modal-actions">
-      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
-      <button class="btn-save" id="modalSaveBtn">Save changes</button>
-    </div>
-  </div>
-</div>
+<div class="wrap">
+  <p class="eyebrow">Gold / XAU-USD</p>
+  <h1>Pip &amp; profit calculator</h1>
 
-<div class="tab-bar">
-  <button class="tab-btn active" onclick="showTab('tracker',this)">⛽ Daily Tracker</button>
-  <button class="tab-btn" onclick="showTab('calendar',this)">📅 Performance Calendar</button>
-</div>
+  <div class="card">
+    <div class="field">
+      <label for="pips-input">Pips (0.01 price move = 1 pip)</label>
+      <input type="number" id="pips-input" value="100" step="1" />
+    </div>
 
-<!-- DAILY TRACKER -->
-<div class="page active" id="page-tracker">
-  <div class="header">
-    <div class="header-left">
-      <div class="logo">
-        <svg viewBox="0 0 20 20" fill="none"><path d="M4 17V5a1 1 0 011-1h6a1 1 0 011 1v5h1a2 2 0 012 2v2a1 1 0 001 1 1 1 0 001-1V8l-3-3" stroke="#92400e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 9h3M7 12h2" stroke="#92400e" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <div class="or-divider"><span>or set entry / exit</span></div>
+
+    <div class="field-row">
+      <div class="field" style="margin-bottom:0;">
+        <label for="entry-input">Entry price</label>
+        <input type="number" id="entry-input" placeholder="e.g. 4520.86" step="0.01" />
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label for="exit-input">Exit / TP price</label>
+        <input type="number" id="exit-input" placeholder="e.g. 4522.87" step="0.01" />
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field" style="margin-bottom:0;">
+        <label for="lots-input">Lot size</label>
+        <input type="number" id="lots-input" value="0.10" step="0.01" min="0" />
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label for="contract-input">Contract size (oz)</label>
+        <input type="number" id="contract-input" value="100" step="1" min="0" />
+      </div>
+    </div>
+
+    <div class="preset-row">
+      <button type="button" class="preset-btn active" data-oz="100">Standard</button>
+      <button type="button" class="preset-btn" data-oz="10">Mini</button>
+      <button type="button" class="preset-btn" data-oz="1">Micro</button>
+    </div>
+
+    <div class="field">
+      <label>Direction</label>
+      <div class="btn-group">
+        <button type="button" class="toggle-btn active" data-dir="buy">Buy / Long</button>
+        <button type="button" class="toggle-btn" data-dir="sell">Sell / Short</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="results">
+      <div>
+        <div class="result-label">Price move</div>
+        <div class="result-value" id="move-out">$1.00</div>
       </div>
       <div>
-        <div class="header-title">Fuel Profit Tracker</div>
-        <div class="header-sub">For petrol &amp; diesel drivers</div>
+        <div class="result-label">Pips</div>
+        <div class="result-value" id="pips-out">100</div>
+      </div>
+      <div class="result-full">
+        <div class="result-label">Estimated P/L</div>
+        <div class="result-value big" id="pl-out">$10.00</div>
       </div>
     </div>
-    <input type="date" id="date" class="date-input">
+
+    <p class="note">Excludes spread, commission, and swap. Standard gold contracts use 100 oz per lot and a $0.01 pip &mdash; confirm both against your broker's symbol specification before trading.</p>
   </div>
 
-  <div>
-    <div class="section-label">Weekly Earnings</div>
-    <div class="card">
-      <div class="week-nav">
-        <div class="week-nav-label" id="weekRangeLabel">Loading…</div>
-        <div class="week-nav-btns">
-          <button class="week-nav-btn" onclick="changeWeek(-1)">‹</button>
-          <button class="week-nav-btn" onclick="changeWeek(1)">›</button>
-        </div>
-      </div>
-      <div class="week-days-grid" id="weekDaysGrid"></div>
-      <div class="week-summary">
-        <div class="week-stat ws-green"><div class="week-stat-label">Week total</div><div class="week-stat-val" id="weekTotal">£0.00</div></div>
-        <div class="week-stat"><div class="week-stat-label">Per hour</div><div class="week-stat-val" id="weekPerHour">—</div></div>
-      </div>
-      <div class="week-hours-row">
-        <span class="week-hours-label">Hours this week:</span>
-        <input type="number" class="week-hours-input" id="weekHours" placeholder="0" step="0.5" min="0">
-        <span class="week-hours-sub" id="weekHoursSub"></span>
-      </div>
-    </div>
-  </div>
-
-  <div>
-    <div class="section-label">Fuel Fill-up</div>
-    <div class="card charge-card">
-      <div class="field" style="margin-bottom:12px;">
-        <label style="display:flex;align-items:center;gap:6px;">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#92400e"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-          Fill-up date
-        </label>
-        <input id="chargeDate" type="date" style="width:100%;background:#fef3c7;border:1px solid rgba(146,64,14,0.28);border-radius:8px;color:#111827;font-family:'DM Mono',monospace;font-size:14px;padding:9px 12px;outline:none;cursor:pointer;transition:border-color 0.15s;" oninput="document.getElementById('date').value=this.value;renderSessions();">
-      </div>
-      <div class="row2">
-        <div class="field">
-          <label>Fuel type</label>
-          <select id="fuelType">
-            <option value="petrol">Petrol</option>
-            <option value="diesel">Diesel</option>
-          </select>
-        </div>
-        <div class="field"><label>Total cost (£)</label><input id="charging" type="number" placeholder="65.00" step="0.01" min="0"></div>
-      </div>
-      <div class="row2">
-        <div class="field"><label>Litres filled</label><input id="litres" type="number" placeholder="45.0" step="0.1" min="0" oninput="autoCalcPPL()"></div>
-        <div class="field"><label>Pence per litre <span style="color:var(--text-muted);font-size:10px;">auto</span></label><input id="ppl" type="number" placeholder="145.0" step="0.1" min="0" readonly style="background:#f9fafb;color:var(--text-secondary);"></div>
-      </div>
-      <div class="row2">
-        <div class="field"><label>Odometer before (mi)</label><input id="milesBefore" type="number" placeholder="42000" step="1" min="0"></div>
-        <div class="field"><label>Odometer after (mi) <span style="color:var(--text-muted);font-size:10px;">auto</span></label><input id="milesAfter" type="number" placeholder="42300" step="1" min="0"></div>
-      </div>
-      <div class="field">
-        <label>Miles since last fill-up <span style="color:var(--text-muted);font-size:10px;">for MPG</span></label>
-        <input id="milesDriven" type="number" placeholder="280" step="1" min="0" oninput="autoCalcMPG()">
-        <div id="mpgDisplay" style="margin-top:6px;font-size:12px;color:var(--text-secondary);font-family:'DM Mono',monospace;"></div>
-      </div>
-      <button class="add-btn" onclick="addCharge()">+ Add fill-up</button>
-      <div class="sessions-area" id="sessions-area"></div>
-    </div>
-  </div>
-</div>
-
-<!-- PERFORMANCE CALENDAR -->
-<div class="page wide" id="page-calendar">
-  <div class="header">
-    <div class="header-left">
-      <div class="logo">
-        <svg viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h14" stroke="#92400e" stroke-width="1.5" stroke-linecap="round"/></svg>
-      </div>
-      <div>
-        <div class="header-title">Performance Calendar</div>
-        <div class="header-sub">Weekly earnings + fuel spend at a glance</div>
-      </div>
-    </div>
-  </div>
-  <div class="cal-metrics" id="calMetrics"></div>
-
-  <div style="margin-bottom:6px;">
-    <div style="font-size:10px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:#475569;margin-bottom:8px;">Weekly breakdown</div>
-    <div class="cal-weekly-table">
-      <div class="cal-weekly-table-header">
-        <div class="cwth" style="text-align:left;">Week</div>
-        <div class="cwth">Weekly earn</div>
-        <div class="cwth">Fuel spend</div>
-        <div class="cwth">Net profit</div>
-        <div class="cwth">Hours</div>
-      </div>
-      <div id="calWeeklyTableBody"></div>
-      <div class="cal-weekly-footer" id="calWeeklyFooter"></div>
-    </div>
-  </div>
-
-  <div id="calBody"></div>
-
-  <div class="action-row" style="margin-top:18px;">
-    <button class="pdf-btn" onclick="printAsPDF()">🖨️ Save as PDF</button>
-  </div>
-  <div class="card" style="margin-bottom:18px;">
-    <button class="clear-btn" onclick="clearAll()">Clear all fuel records</button>
-  </div>
+  <p class="footer">XAU/USD CALCULATOR</p>
 </div>
 
 <script>
-let charges = [];
-let dayStats = {};
-let weekStats = {};
+(function(){
+  var direction = 'buy';
+  var syncing = false;
 
-try { charges  = JSON.parse(localStorage.getItem("fuel_charges"))   || []; } catch(e) {}
-try { dayStats = JSON.parse(localStorage.getItem("fuel_day_stats")) || {}; } catch(e) {}
-try { weekStats= JSON.parse(localStorage.getItem("fuel_week_stats"))|| {}; } catch(e) {}
+  var pipsInput = document.getElementById('pips-input');
+  var entryInput = document.getElementById('entry-input');
+  var exitInput = document.getElementById('exit-input');
+  var lotsInput = document.getElementById('lots-input');
+  var contractInput = document.getElementById('contract-input');
 
-const MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const MONTHS      = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const DAY_ABBR    = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const MONTH_COLOURS = [
-  { solid:'#2563eb', bg:'#eff6ff', text:'#1e3a8a', pill:'rgba(37,99,235,0.10)', pillText:'#1d4ed8' },
-  { solid:'#7c3aed', bg:'#f5f3ff', text:'#5b21b6', pill:'rgba(124,58,237,0.10)', pillText:'#6d28d9' },
-  { solid:'#0f766e', bg:'#f0fdfa', text:'#115e59', pill:'rgba(15,118,110,0.10)', pillText:'#0f766e' },
-  { solid:'#d97706', bg:'#fffbeb', text:'#92400e', pill:'rgba(217,119,6,0.12)',  pillText:'#b45309' },
-  { solid:'#16a34a', bg:'#f0fdf4', text:'#166534', pill:'rgba(22,163,74,0.10)',  pillText:'#15803d' },
-  { solid:'#dc2626', bg:'#fef2f2', text:'#991b1b', pill:'rgba(220,38,38,0.10)',  pillText:'#b91c1c' },
-  { solid:'#0891b2', bg:'#ecfeff', text:'#155e75', pill:'rgba(8,145,178,0.10)',  pillText:'#0e7490' },
-  { solid:'#c026d3', bg:'#fdf4ff', text:'#86198f', pill:'rgba(192,38,211,0.10)', pillText:'#a21caf' },
-  { solid:'#ea580c', bg:'#fff7ed', text:'#9a3412', pill:'rgba(234,88,12,0.12)',  pillText:'#c2410c' },
-  { solid:'#4f46e5', bg:'#eef2ff', text:'#3730a3', pill:'rgba(79,70,229,0.10)',  pillText:'#4338ca' },
-  { solid:'#65a30d', bg:'#f7fee7', text:'#3f6212', pill:'rgba(101,163,13,0.12)', pillText:'#4d7c0f' },
-  { solid:'#be123c', bg:'#fff1f2', text:'#881337', pill:'rgba(190,18,60,0.10)',  pillText:'#be123c' }
-];
+  var presetBtns = document.querySelectorAll('.preset-btn');
+  var dirBtns = document.querySelectorAll('.toggle-btn');
 
-let _modalMode = null, _modalIdx = -1;
-let weekOffset = 0;
+  var moveOut = document.getElementById('move-out');
+  var pipsOut = document.getElementById('pips-out');
+  var plOut = document.getElementById('pl-out');
 
-const pad = n => String(n).padStart(2,"0");
-const fmt = n => "£" + Number(n).toFixed(2);
-const todayDate = new Date();
-
-const dateEl = document.getElementById("date");
-dateEl.value = `${todayDate.getFullYear()}-${pad(todayDate.getMonth()+1)}-${pad(todayDate.getDate())}`;
-const todayStr = () => dateEl.value;
-
-function getMondayOf(date) {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diff = (day === 0) ? -6 : 1 - day;
-  d.setDate(d.getDate() + diff);
-  d.setHours(0,0,0,0);
-  return d;
-}
-function dateToStr(d) { return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
-function isoWeekKey(monday) {
-  const jan4 = new Date(monday.getFullYear(), 0, 4);
-  const startOfWeek1 = getMondayOf(jan4);
-  const weekNum = Math.round((monday - startOfWeek1) / 604800000) + 1;
-  return `${monday.getFullYear()}-W${pad(weekNum)}`;
-}
-function getWeekDates(offset) {
-  const base = getMondayOf(todayDate);
-  base.setDate(base.getDate() + offset * 7);
-  const days = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(base);
-    d.setDate(d.getDate() + i);
-    days.push(d);
+  function fmtUSD(n){
+    var sign = n < 0 ? '-' : '';
+    return sign + '$' + Math.abs(n).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
   }
-  return days;
-}
-function getCurrentWeekDates() {
-  const base = getMondayOf(todayDate);
-  const days = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(base);
-    d.setDate(d.getDate() + i);
-    days.push(dateToStr(d));
+
+  function setDirUI(){
+    dirBtns.forEach(function(b){
+      b.classList.toggle('active', b.dataset.dir === direction);
+    });
   }
-  return days;
-}
 
-function renderWeek() {
-  const days = getWeekDates(weekOffset);
-  const wKey = isoWeekKey(days[0]);
-  const todayISO = dateToStr(todayDate);
-  const start = days[0], end = days[6];
-  const sameMonth = start.getMonth() === end.getMonth();
-  const lbl = sameMonth
-    ? `${start.getDate()}–${end.getDate()} ${MONTHS[start.getMonth()]} ${start.getFullYear()}`
-    : `${start.getDate()} ${MONTHS[start.getMonth()]} – ${end.getDate()} ${MONTHS[end.getMonth()]} ${end.getFullYear()}`;
-  document.getElementById('weekRangeLabel').textContent = lbl;
-  const grid = document.getElementById('weekDaysGrid');
-  grid.innerHTML = days.map((d,i) => {
-    const ds   = dateToStr(d);
-    const earn = (dayStats[ds] && dayStats[ds].earnings) || '';
-    const isToday = ds === todayISO;
-    const hasVal  = earn !== '' && earn > 0;
-    return `<div class="week-day-cell">
-      <div class="week-day-label">${DAY_ABBR[i]}</div>
-      <input class="week-day-input${isToday?' today-input':''}${hasVal?' has-value':''}"
-             type="number" step="0.01" min="0" placeholder="—"
-             value="${earn}" data-date="${ds}"
-             oninput="onWeekDayInput(this)">
-      <div class="week-day-date">${pad(d.getDate())}/${pad(d.getMonth()+1)}</div>
-    </div>`;
-  }).join('');
-  const wh = weekStats[wKey] || {};
-  document.getElementById('weekHours').value = wh.hours || '';
-  document.getElementById('weekHours').dataset.wkey = wKey;
-  updateWeekSummary(days, wKey);
-}
-
-function onWeekDayInput(input) {
-  const ds  = input.dataset.date;
-  const val = parseFloat(input.value) || 0;
-  const existing = dayStats[ds] || {};
-  dayStats[ds] = { ...existing, earnings: val };
-  try { localStorage.setItem("fuel_day_stats", JSON.stringify(dayStats)); } catch(e) {}
-  input.classList.toggle('has-value', val > 0);
-  const days = getWeekDates(weekOffset);
-  const wKey = isoWeekKey(days[0]);
-  updateWeekSummary(days, wKey);
-}
-
-function updateWeekSummary(days, wKey) {
-  let weekEarn = 0, weekFuel = 0;
-  days.forEach(d => {
-    const ds = dateToStr(d);
-    weekEarn += (dayStats[ds] && dayStats[ds].earnings) || 0;
-    weekFuel += charges.filter(c => c.date === ds).reduce((s,c) => s + c.cost, 0);
-  });
-  const hours  = parseFloat(document.getElementById('weekHours').value) || 0;
-  document.getElementById('weekTotal').textContent  = fmt(weekEarn);
-  document.getElementById('weekPerHour').textContent = hours > 0 ? fmt((weekEarn - weekFuel) / hours) : '—';
-  document.getElementById('weekHoursSub').textContent = weekFuel > 0 ? `Fuel: ${fmt(weekFuel)}` : '';
-}
-
-function changeWeek(delta) { weekOffset += delta; renderWeek(); }
-
-document.getElementById('weekHours').addEventListener('input', function() {
-  const wKey = this.dataset.wkey;
-  const hrs  = parseFloat(this.value) || 0;
-  weekStats[wKey] = { hours: hrs };
-  try { localStorage.setItem("fuel_week_stats", JSON.stringify(weekStats)); } catch(e) {}
-  const days = getWeekDates(weekOffset);
-  updateWeekSummary(days, wKey);
-});
-
-function showTab(tab, btn) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('page-' + tab).classList.add('active');
-  btn.classList.add('active');
-  if (tab === 'calendar') renderCalendar();
-}
-
-dateEl.addEventListener("change", () => {
-  document.getElementById('chargeDate').value = dateEl.value;
-  renderSessions();
-});
-
-function autoCalcPPL() {
-  const cost   = parseFloat(document.getElementById("charging").value);
-  const litres = parseFloat(document.getElementById("litres").value);
-  if (!isNaN(cost) && !isNaN(litres) && litres > 0) {
-    document.getElementById("ppl").value = ((cost / litres) * 100).toFixed(1);
-  } else {
-    document.getElementById("ppl").value = "";
+  function fromPrices(){
+    var entry = parseFloat(entryInput.value);
+    var exit = parseFloat(exitInput.value);
+    return !isNaN(entry) && !isNaN(exit);
   }
-}
-document.getElementById("charging").addEventListener("input", autoCalcPPL);
-document.getElementById("litres").addEventListener("input", autoCalcPPL);
 
-function autoCalcMPG() {
-  const miles  = parseFloat(document.getElementById("milesDriven").value);
-  const litres = parseFloat(document.getElementById("litres").value);
-  const el = document.getElementById("mpgDisplay");
-  if (!isNaN(miles) && !isNaN(litres) && litres > 0 && miles > 0) {
-    const mpg = (miles / (litres / 4.54609)).toFixed(1);
-    const lp100 = (litres / miles * 100).toFixed(1);
-    el.innerHTML = `<span class="mpg-badge">${mpg} MPG</span> <span style="color:var(--text-muted);">(${lp100} L/100mi)</span>`;
-  } else {
-    el.innerHTML = "";
-  }
-}
+  function syncPipsFromPrices(){
+    if(!fromPrices()) return;
+    var entry = parseFloat(entryInput.value);
+    var exit = parseFloat(exitInput.value);
+    syncing = true;
+    pipsInput.value = Math.round((exit - entry) / 0.01);
+    syncing = false;
 
-function calcMPG(miles, litres) {
-  if (!miles || !litres || litres === 0) return null;
-  return (miles / (litres / 4.54609));
-}
-
-function findChargeIndex(date, nth) {
-  let count = -1;
-  for (let i = 0; i < charges.length; i++) {
-    if (charges[i].date === date) count++;
-    if (count === nth) return i;
-  }
-  return -1;
-}
-
-function renderSessions() {
-  const date = todayStr();
-  const area = document.getElementById("sessions-area");
-  const list = charges.filter(c => c.date === date);
-  if (!list.length) { area.innerHTML = ""; return; }
-  area.innerHTML = list.map((c,i) => {
-    const realIdx = findChargeIndex(date, i);
-    const mpg = calcMPG(c.milesDriven, c.litres);
-    let parts = [`<span class="s-cost">${fmt(c.cost)}</span>`];
-    if (c.litres) parts.push(`<span style="color:var(--text-secondary)">${c.litres}L</span>`);
-    if (c.fuelType) parts.push(`<span style="color:var(--text-secondary)">${c.fuelType}</span>`);
-    if (mpg) parts.push(`<span style="color:#92400e;font-weight:600;">${mpg.toFixed(0)}mpg</span>`);
-    return `<span class="session-tag">${parts.join('<span style="color:var(--text-muted);margin:0 2px;">·</span>')}
-      <button class="edit-btn" onclick="openSessionEdit(${realIdx})" title="Edit">✏️</button>
-      <button class="remove" onclick="removeCharge(${realIdx})" title="Remove">×</button>
-    </span>`;
-  }).join("");
-}
-
-function removeCharge(idx) {
-  if (idx < 0) return;
-  const charge = charges[idx];
-  const confirmed = confirm(
-    `Delete this fill-up?\n\n` +
-    `Cost: ${fmt(charge.cost)}\n` +
-    `${charge.litres ? `Litres: ${charge.litres}L\n` : ''}` +
-    `${charge.fuelType ? `Type: ${charge.fuelType}` : ''}`
-  );
-  if (!confirmed) return;
-  charges.splice(idx, 1);
-  try { localStorage.setItem("fuel_charges", JSON.stringify(charges)); } catch(e) {}
-  renderSessions();
-  const days = getWeekDates(weekOffset);
-  updateWeekSummary(days, isoWeekKey(days[0]));
-  if (document.getElementById('page-calendar').classList.contains('active')) renderCalendar();
-}
-
-function addCharge() {
-  const cost = parseFloat(document.getElementById("charging").value) || 0;
-  if (cost <= 0) { document.getElementById("charging").focus(); return; }
-  const litres      = parseFloat(document.getElementById("litres").value) || 0;
-  const ppl         = parseFloat(document.getElementById("ppl").value) || null;
-  const fuelType    = document.getElementById("fuelType").value;
-  const milesDriven = parseFloat(document.getElementById("milesDriven").value) || 0;
-  const milesBefore = document.getElementById("milesBefore").value !== "" ? parseFloat(document.getElementById("milesBefore").value) : null;
-  const milesAfter  = document.getElementById("milesAfter").value  !== "" ? parseFloat(document.getElementById("milesAfter").value)  : null;
-  const chargeDate  = document.getElementById("chargeDate").value || todayStr();
-  charges.push({ date: chargeDate, cost, litres, ppl, fuelType, milesDriven, milesBefore, milesAfter });
-  try { localStorage.setItem("fuel_charges", JSON.stringify(charges)); } catch(e) {}
-  ["charging","litres","ppl","milesDriven","milesBefore","milesAfter"].forEach(id => document.getElementById(id).value = "");
-  document.getElementById("mpgDisplay").innerHTML = "";
-  document.getElementById("chargeDate").value = dateToStr(todayDate);
-  renderSessions();
-  const days = getWeekDates(weekOffset);
-  updateWeekSummary(days, isoWeekKey(days[0]));
-}
-
-function closeModal() {
-  document.getElementById('editModal').classList.remove('open');
-  _modalMode = null; _modalIdx = -1;
-}
-
-function openSessionEdit(idx) {
-  const c = charges[idx];
-  if (!c) return;
-  _modalMode = 'session'; _modalIdx = idx;
-  document.getElementById('modalTitle').textContent = 'Edit Fill-up';
-  document.getElementById('modalBody').innerHTML = `
-    <div class="modal-section">Fuel</div>
-    <div class="row2">
-      <div class="field"><label>Fuel type</label>
-        <select id="m_fuelType">
-          <option value="petrol"${c.fuelType==='petrol'?' selected':''}>Petrol</option>
-          <option value="diesel"${c.fuelType==='diesel'?' selected':''}>Diesel</option>
-        </select>
-      </div>
-      <div class="field"><label>Total cost (£)</label><input id="m_cost" type="number" step="0.01" min="0" value="${c.cost||''}"></div>
-    </div>
-    <div class="row2">
-      <div class="field"><label>Litres filled</label><input id="m_litres" type="number" step="0.1" min="0" value="${c.litres||''}"></div>
-      <div class="field"><label>Pence per litre</label><input id="m_ppl" type="number" step="0.1" min="0" value="${c.ppl||''}" readonly style="background:#f9fafb;color:var(--text-secondary);"></div>
-    </div>
-    <div class="modal-section">Mileage</div>
-    <div class="field"><label>Miles driven since last fill-up</label><input id="m_driven" type="number" step="1" min="0" value="${c.milesDriven||''}"><div id="m_mpgDisplay" style="margin-top:6px;font-size:12px;color:var(--text-secondary);font-family:'DM Mono',monospace;"></div></div>
-    <div class="row2">
-      <div class="field"><label>Odometer before</label><input id="m_mb" type="number" step="1" min="0" value="${c.milesBefore!=null?c.milesBefore:''}"></div>
-      <div class="field"><label>Odometer after</label><input id="m_ma" type="number" step="1" min="0" value="${c.milesAfter!=null?c.milesAfter:''}"></div>
-    </div>
-    <div class="modal-section">Date</div>
-    <div class="field"><label>Date</label><input id="m_date" type="date" value="${c.date||''}"></div>
-  `;
-  function modalPPL() {
-    const cost = parseFloat(document.getElementById('m_cost').value);
-    const lit  = parseFloat(document.getElementById('m_litres').value);
-    if (!isNaN(cost) && !isNaN(lit) && lit > 0) document.getElementById('m_ppl').value = ((cost/lit)*100).toFixed(1);
-  }
-  function modalMPG() {
-    const miles = parseFloat(document.getElementById('m_driven').value);
-    const lit   = parseFloat(document.getElementById('m_litres').value);
-    const el = document.getElementById('m_mpgDisplay');
-    if (!isNaN(miles) && !isNaN(lit) && lit > 0 && miles > 0) {
-      const mpg = (miles / (lit / 4.54609)).toFixed(1);
-      el.innerHTML = `<span class="mpg-badge">${mpg} MPG</span>`;
-    } else { el.innerHTML = ''; }
-  }
-  document.getElementById('m_cost').addEventListener('input', modalPPL);
-  document.getElementById('m_litres').addEventListener('input', () => { modalPPL(); modalMPG(); });
-  document.getElementById('m_driven').addEventListener('input', modalMPG);
-  modalMPG();
-  document.getElementById('modalSaveBtn').onclick = saveSessionEdit;
-  document.getElementById('editModal').classList.add('open');
-}
-
-function saveSessionEdit() {
-  const c = charges[_modalIdx];
-  if (!c) return;
-  c.fuelType    = document.getElementById('m_fuelType').value;
-  c.cost        = parseFloat(document.getElementById('m_cost').value) || 0;
-  c.litres      = parseFloat(document.getElementById('m_litres').value) || 0;
-  c.ppl         = parseFloat(document.getElementById('m_ppl').value) || null;
-  c.milesDriven = parseFloat(document.getElementById('m_driven').value) || 0;
-  c.milesBefore = document.getElementById('m_mb').value !== '' ? parseFloat(document.getElementById('m_mb').value) : null;
-  c.milesAfter  = document.getElementById('m_ma').value !== '' ? parseFloat(document.getElementById('m_ma').value) : null;
-  c.date        = document.getElementById('m_date').value || c.date;
-  try { localStorage.setItem("fuel_charges", JSON.stringify(charges)); } catch(e) {}
-  closeModal(); renderSessions();
-  const days = getWeekDates(weekOffset);
-  updateWeekSummary(days, isoWeekKey(days[0]));
-  if (document.getElementById('page-calendar').classList.contains('active')) renderCalendar();
-}
-
-function clearAll() {
-  if (confirm("Delete all fuel records and earnings records?")) {
-    charges = []; dayStats = {}; weekStats = {};
-    try {
-      localStorage.removeItem("fuel_charges");
-      localStorage.removeItem("fuel_day_stats");
-      localStorage.removeItem("fuel_week_stats");
-    } catch(e) {}
-    renderWeek(); renderSessions(); renderCalendar();
-  }
-}
-
-let currentYear = new Date().getFullYear();
-
-function getWeekKeyForDate(dateStr) {
-  const dt = new Date(dateStr + 'T00:00:00');
-  const day = dt.getDay();
-  const diff = (day === 0) ? -6 : 1 - day;
-  const mon = new Date(dt); mon.setDate(dt.getDate() + diff);
-  const jan4 = new Date(mon.getFullYear(), 0, 4);
-  const startW1mon = new Date(jan4);
-  const jan4day = jan4.getDay(); const diffJ = (jan4day===0)?-6:1-jan4day;
-  startW1mon.setDate(jan4.getDate() + diffJ);
-  const weekNum = Math.round((mon - startW1mon) / 604800000) + 1;
-  return mon.getFullYear() + '-W' + String(weekNum).padStart(2,'0');
-}
-
-function buildYearData(year) {
-  const byMonth = {}, byDay = {};
-  charges.forEach(c => {
-    if (!c.date) return;
-    const [y,m] = c.date.split('-').map(Number);
-    if (y !== year || m < 1 || m > 12) return;
-    const mk = m - 1;
-    if (!byMonth[mk]) byMonth[mk] = { total:0, sessions:0, earnings:0, profit:0, litres:0 };
-    byMonth[mk].total += c.cost || 0; byMonth[mk].sessions++;
-    byMonth[mk].litres += c.litres || 0;
-    if (!byDay[c.date]) byDay[c.date] = { total:0, sessions:0, litres:0, milesDriven:0, fuelTypes:[], milesBefore:null, milesAfter:null };
-    byDay[c.date].total += c.cost || 0; byDay[c.date].sessions++;
-    byDay[c.date].litres += c.litres || 0;
-    byDay[c.date].milesDriven += c.milesDriven || 0;
-    if (c.fuelType) byDay[c.date].fuelTypes.push(c.fuelType);
-    if (c.milesBefore != null && byDay[c.date].milesBefore === null) byDay[c.date].milesBefore = c.milesBefore;
-    if (c.milesAfter  != null) byDay[c.date].milesAfter = c.milesAfter;
-  });
-  Object.keys(dayStats).forEach(date => {
-    const [y] = date.split('-').map(Number);
-    if (y !== year) return;
-    if (!byDay[date]) byDay[date] = { total:0, sessions:0, litres:0, milesDriven:0, fuelTypes:[], milesBefore:null, milesAfter:null };
-  });
-  Object.keys(byDay).forEach(date => {
-    const [,m] = date.split('-').map(Number);
-    const earnings = (dayStats[date] && dayStats[date].earnings) || 0;
-    byDay[date].earnings = earnings;
-    byDay[date].profit = earnings - byDay[date].total;
-    if (!byMonth[m-1]) byMonth[m-1] = { total:0, sessions:0, earnings:0, profit:0, litres:0 };
-    byMonth[m-1].earnings += earnings;
-    byMonth[m-1].profit   += byDay[date].profit;
-  });
-  return { byMonth, byDay };
-}
-
-function getDaysInMonth(year, month) { return new Date(year, month+1, 0).getDate(); }
-
-function renderWeeklyTable(year, byDay) {
-  const weekMap = {};
-  Object.keys(byDay).forEach(date => {
-    const [y] = date.split('-').map(Number);
-    if (y !== year) return;
-    const wk = getWeekKeyForDate(date);
-    if (!weekMap[wk]) weekMap[wk] = { earn:0, ev:0, hours:0 };
-    weekMap[wk].earn  += (byDay[date].earnings || 0);
-    weekMap[wk].ev    += (byDay[date].total    || 0);
-    weekMap[wk].hours += (byDay[date].hours    || 0);
-  });
-  Object.keys(weekStats).forEach(wk => {
-    if (!wk.startsWith(year+'-W')) return;
-    if (!weekMap[wk]) weekMap[wk] = { earn:0, ev:0, hours:0 };
-    weekMap[wk].hours = weekStats[wk].hours || weekMap[wk].hours;
-  });
-  const sortedWeeks = Object.keys(weekMap).sort();
-  if (sortedWeeks.length === 0) {
-    document.getElementById('calWeeklyTableBody').innerHTML = `<div style="padding:16px 18px;font-size:12px;color:var(--text-muted);text-align:center;">No data for ${year} yet.</div>`;
-    document.getElementById('calWeeklyFooter').innerHTML = '';
-    return;
-  }
-  let totalEarn = 0, totalEv = 0, totalHours = 0;
-  const rows = sortedWeeks.map(wk => {
-    const d = weekMap[wk];
-    const profit = d.earn - d.ev;
-    totalEarn += d.earn; totalEv += d.ev; totalHours += d.hours;
-    const wNum = wk.split('-W')[1];
-    const profCls = profit >= 0 ? 'profit-pos' : 'profit-neg';
-    return `<div class="cal-weekly-table-row">
-      <div class="cwtd">Wk ${wNum}</div>
-      <div class="cwtd earn-val">${fmt(d.earn)}</div>
-      <div class="cwtd ev-val">${fmt(d.ev)}</div>
-      <div class="cwtd ${profCls}">${fmt(profit)}</div>
-      <div class="cwtd hours-val">${d.hours > 0 ? d.hours.toFixed(1)+'h' : '—'}</div>
-    </div>`;
-  }).join('');
-  document.getElementById('calWeeklyTableBody').innerHTML = rows;
-  if (sortedWeeks.length > 1) {
-    const totalProfit = totalEarn - totalEv;
-    const profCls = totalProfit >= 0 ? 'profit-pos' : 'profit-neg';
-    document.getElementById('calWeeklyFooter').innerHTML = `
-      <div class="cwtf">Total</div>
-      <div class="cwtf earn-val">${fmt(totalEarn)}</div>
-      <div class="cwtf ev-val">${fmt(totalEv)}</div>
-      <div class="cwtf ${profCls}">${fmt(totalProfit)}</div>
-      <div class="cwtf">${totalHours > 0 ? totalHours.toFixed(1)+'h' : '—'}</div>
-    `;
-  } else {
-    document.getElementById('calWeeklyFooter').innerHTML = '';
-  }
-}
-
-function renderCalendar() {
-  const { byMonth, byDay } = buildYearData(currentYear);
-  renderWeeklyTable(currentYear, byDay);
-
-  const allTime  = charges.reduce((s,c) => s+(c.cost||0), 0);
-  const allSess  = charges.length;
-  const allLitres = charges.reduce((s,c) => s+(c.litres||0), 0);
-
-  const currentWeekDates = getCurrentWeekDates();
-  let curWeekEarn = 0, curWeekFuel = 0;
-  currentWeekDates.forEach(ds => {
-    curWeekEarn += (dayStats[ds] && dayStats[ds].earnings) || 0;
-    curWeekFuel += charges.filter(c => c.date === ds).reduce((s,c) => s + c.cost, 0);
-  });
-  const curWeekProfit = curWeekEarn - curWeekFuel;
-  const cwStart = new Date(currentWeekDates[0] + 'T00:00:00');
-  const cwEnd   = new Date(currentWeekDates[6] + 'T00:00:00');
-  const cwLabel = cwStart.getMonth() === cwEnd.getMonth()
-    ? `${cwStart.getDate()}–${cwEnd.getDate()} ${MONTHS[cwStart.getMonth()]}`
-    : `${cwStart.getDate()} ${MONTHS[cwStart.getMonth()]}–${cwEnd.getDate()} ${MONTHS[cwEnd.getMonth()]}`;
-
-  const nowMonth = new Date().getMonth();
-  const monthData = byMonth[nowMonth] || { earnings: 0, total: 0 };
-  const monthEarn = monthData.earnings || 0;
-  const monthProfit = monthEarn - (monthData.total || 0);
-
-  const avgPPL = allLitres > 0 ? ((allTime / allLitres) * 100).toFixed(1) : null;
-
-  document.getElementById('calMetrics').innerHTML = `
-    <div class="cal-metric" style="background:#fff7ed;border-color:rgba(234,88,12,0.20);border-left:4px solid #ea580c;"><div class="lbl" style="color:#9a3412;">All-time fuel spend</div><div class="val" style="color:#ea580c">£${allTime.toFixed(2)}</div><div class="sub" style="color:#c2410c;">${allSess} fill-up${allSess !== 1 ? 's' : ''} · ${allLitres.toFixed(0)}L total${avgPPL ? ' · ' + avgPPL + 'ppl avg' : ''}</div></div>
-    <div class="cal-metric" style="background:#f0fdf4;border-color:rgba(22,163,74,0.16);border-left:4px solid #16a34a;"><div class="lbl" style="color:#166534;">This week's earnings</div><div class="val" style="color:#15803d">£${curWeekEarn.toFixed(2)}</div><div class="sub" style="color:var(--text-muted);">${cwLabel}</div><div class="sub" style="color:${curWeekProfit >= 0 ? '#7c3aed' : '#b91c1c'};font-weight:600;">Profit £${curWeekProfit.toFixed(2)}</div></div>
-    <div class="cal-metric" style="background:#eff6ff;border-color:rgba(37,99,235,0.20);border-left:4px solid #2563eb;"><div class="lbl" style="color:#1e3a8a;">Monthly earn</div><div class="val" style="color:#1d4ed8">£${monthEarn.toFixed(2)}</div><div class="sub" style="color:var(--text-muted);">${MONTHS_FULL[nowMonth]}</div><div class="sub" style="color:${monthProfit >= 0 ? '#7c3aed' : '#b91c1c'};font-weight:600;">Profit £${monthProfit.toFixed(2)}</div></div>
-    <div class="cal-metric" style="background:#f5f3ff;border-color:rgba(124,58,237,0.16);border-left:4px solid #7c3aed;"><div class="lbl" style="color:#5b21b6;">Fuel cost per week</div><div class="val" style="color:#6d28d9;font-size:15px;">${allSess > 0 ? '£' + (allTime / Math.max(1, Object.keys(byDay).length / 7)).toFixed(2) : '—'}</div><div class="sub" style="color:var(--text-muted);">estimated average</div></div>
-  `;
-
-  const maxMonthVal = Math.max(...Object.values(byMonth).map(m=>m.total), 0.01);
-  const maxDayVal   = Math.max(...Object.values(byDay).map(d=>d.total), 0.01);
-  let html = '';
-  for (let mi = 0; mi < 12; mi++) {
-    const mData = byMonth[mi];
-    if (!mData || mData.sessions === 0) continue;
-    const col  = MONTH_COLOURS[mi];
-    const mPct = (mData.total / maxMonthVal * 100).toFixed(1);
-    let daysHtml = '';
-    const daysInMo = getDaysInMonth(currentYear, mi);
-    const weekRowsData = {};
-    for (let d = 1; d <= daysInMo; d++) {
-      const dk = `${currentYear}-${pad(mi+1)}-${pad(d)}`;
-      const wk = getWeekKeyForDate(dk);
-      if (!weekRowsData[wk]) weekRowsData[wk] = { earn:0, ev:0, wNum: wk.split('-W')[1] };
-      const dd = byDay[dk];
-      if (dd) { weekRowsData[wk].earn += dd.earnings||0; weekRowsData[wk].ev += dd.total||0; }
+    if(exit > entry){
+      direction = 'buy';
+      setDirUI();
+    } else if(exit < entry){
+      direction = 'sell';
+      setDirUI();
     }
-    let renderedWeeks = new Set();
-    for (let d = 1; d <= daysInMo; d++) {
-      const dateKey = `${currentYear}-${pad(mi+1)}-${pad(d)}`;
-      const wk = getWeekKeyForDate(dateKey);
-      if (!renderedWeeks.has(wk) && weekRowsData[wk] && (weekRowsData[wk].earn > 0 || weekRowsData[wk].ev > 0)) {
-        renderedWeeks.add(wk);
-        const wr = weekRowsData[wk];
-        const profit = wr.earn - wr.ev;
-        const profCls = profit >= 0 ? 'profit-pos' : 'profit-neg';
-        daysHtml += `<div class="cal-week-row">
-          <span class="cal-week-label">Wk ${wr.wNum}</span>
-          <span class="cal-week-pill earn">↑ ${fmt(wr.earn)}</span>
-          <div class="cal-week-divider"></div>
-          <span class="cal-week-pill ev">⛽ ${fmt(wr.ev)}</span>
-          <div class="cal-week-divider"></div>
-          <span class="cal-week-pill ${profCls}">= ${fmt(profit)}</span>
-        </div>`;
-      }
-      const dData = byDay[dateKey];
-      if (!dData || dData.sessions === 0) continue;
-      const dPct = (dData.total / maxDayVal * 100).toFixed(1);
-      const profitTone = dData.profit >= 0 ? 'positive' : 'loss';
-      const hasEarnings = (dData.earnings || 0) > 0;
-      const mpg = calcMPG(dData.milesDriven, dData.litres);
-      const fuelTypeStr = [...new Set(dData.fuelTypes)].join('/');
-      daysHtml += `<div class="day-row" onclick="toggleDayDetails(this)">
-        <span class="day-date" style="color:#334155">${pad(d)} ${MONTHS[mi]}</span>
-        <span class="day-sessions-badge" style="background:#f1f5f9;color:#475569">${dData.sessions}×</span>
-        <div class="day-bar-wrap"><div class="day-bar-fill" style="width:${dPct}%;background:${col.solid};opacity:0.45"></div></div>
-        <span class="day-amount" style="color:#111827">£${dData.total.toFixed(2)}</span>
-        ${hasEarnings ? `<span class="day-earn">Earn £${(dData.earnings).toFixed(2)}</span>` : ''}
-      </div>
-      <div class="day-details">
-        ${hasEarnings ? `<div class="day-detail-row"><span class="day-detail-label">Earnings</span><span class="day-detail-val positive">£${(dData.earnings).toFixed(2)}</span></div>` : ''}
-        <div class="day-detail-row"><span class="day-detail-label">Fuel cost</span><span class="day-detail-val loss">£${dData.total.toFixed(2)}</span></div>
-        ${hasEarnings ? `<div class="day-detail-row"><span class="day-detail-label">Net profit</span><span class="day-detail-val ${profitTone}" style="font-size:13px;font-weight:700;">£${dData.profit.toFixed(2)}</span></div>` : ''}
-        <div class="day-detail-row"><span class="day-detail-label">Fill-ups</span><span class="day-detail-val neutral">${dData.sessions}</span></div>
-        ${dData.litres ? `<div class="day-detail-row"><span class="day-detail-label">Litres</span><span class="day-detail-val info">${dData.litres.toFixed(1)} L</span></div>` : ''}
-        ${fuelTypeStr ? `<div class="day-detail-row"><span class="day-detail-label">Fuel type</span><span class="day-detail-val neutral" style="text-transform:capitalize;">${fuelTypeStr}</span></div>` : ''}
-        ${mpg ? `<div class="day-detail-row"><span class="day-detail-label">Fuel economy</span><span class="day-detail-val" style="color:#92400e;font-weight:700;">${mpg.toFixed(1)} MPG</span></div>` : ''}
-        ${dData.milesDriven ? `<div class="day-detail-row"><span class="day-detail-label">Miles driven</span><span class="day-detail-val info">${dData.milesDriven} mi</span></div>` : ''}
-      </div>`;
-    }
-    const litresLabel = mData.litres > 0 ? ` · ${mData.litres.toFixed(0)}L` : '';
-    html += `<div class="month-accordion" style="border-left:4px solid ${col.solid};">
-      <div class="month-header" onclick="toggleMonth(this)">
-        <div class="month-header-left">
-          <div class="month-dot" style="background:${col.solid}"></div>
-          <span class="month-name-big" style="color:${col.text}">${MONTHS_FULL[mi]}</span>
-          <span class="month-pill" style="background:${col.pill};color:${col.pillText}">${mData.sessions} fill-up${mData.sessions>1?'s':''}${litresLabel}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:4px;">
-          <span class="month-total" style="color:${col.solid}">£${mData.total.toFixed(2)}</span>
-          <span class="month-chevron">▼</span>
-        </div>
-      </div>
-      <div class="month-bar-strip" style="background:${col.bg}"><div class="month-bar-strip-fill" style="width:${mPct}%;background:${col.solid}"></div></div>
-      <div class="month-days">${daysHtml}</div>
-    </div>`;
   }
-  document.getElementById('calBody').innerHTML = html || `<div class="no-data">No fuel records for ${currentYear} yet.</div>`;
-}
 
-function toggleMonth(header) {
-  const days    = header.closest('.month-accordion').querySelector('.month-days');
-  const chevron = header.querySelector('.month-chevron');
-  chevron.classList.toggle('open', days.classList.toggle('open'));
-}
-function toggleDayDetails(row) {
-  const details = row.nextElementSibling;
-  if (details && details.classList.contains('day-details')) details.classList.toggle('open');
-}
-function changeYear(delta) { currentYear += delta; renderCalendar(); }
-function printAsPDF() {
-  document.querySelectorAll('.month-days').forEach(el => el.classList.add('open'));
-  document.querySelectorAll('.day-details').forEach(el => el.classList.add('open'));
-  window.print();
-}
+  function calc(){
+    var lots = parseFloat(lotsInput.value) || 0;
+    var contract = parseFloat(contractInput.value) || 0;
 
-document.getElementById('editModal').addEventListener('click', function(e) {
-  if (e.target === this) closeModal();
-});
+    var signedPips = parseFloat(pipsInput.value) || 0;
+    var signedMove = signedPips * 0.01;
 
-document.getElementById('chargeDate').value = dateToStr(todayDate);
+    if(direction === 'sell') signedMove = -signedMove;
 
-renderWeek();
-renderSessions();
+    var pl = signedMove * contract * lots;
+
+    moveOut.textContent = fmtUSD(Math.abs(signedPips) * 0.01);
+    pipsOut.textContent = Math.round(Math.abs(signedPips)).toLocaleString();
+    plOut.textContent = fmtUSD(pl);
+    plOut.style.color = pl >= 0 ? 'var(--green)' : 'var(--red)';
+  }
+
+  presetBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      contractInput.value = btn.dataset.oz;
+      presetBtns.forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      calc();
+    });
+  });
+
+  dirBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      direction = btn.dataset.dir;
+      setDirUI();
+      calc();
+    });
+  });
+
+  pipsInput.addEventListener('input', function(){
+    if(syncing) return;
+    entryInput.value = '';
+    exitInput.value = '';
+    calc();
+  });
+
+  [entryInput, exitInput].forEach(function(el){
+    el.addEventListener('input', function(){
+      syncPipsFromPrices();
+      calc();
+    });
+  });
+
+  [lotsInput, contractInput].forEach(function(el){
+    el.addEventListener('input', calc);
+  });
+
+  setDirUI();
+  calc();
+})();
 </script>
+
 </body>
 </html>
